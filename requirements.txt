@@ -1,0 +1,14 @@
+opencv-python
+mediapipe==0.10.14
+numpy
+torch
+torchvision
+torchaudio
+scikit-learn
+gTTS
+pygame
+python-dotenv
+requests
+groq
+pyttsx3
+yt-dlp
