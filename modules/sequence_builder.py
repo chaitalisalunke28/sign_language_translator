@@ -13,20 +13,27 @@ class SequenceBuilder:
     def add_frame(self, features):
         """
         Adds a frame's features to the buffer using sliding window.
-        Returns: True if buffer matches sequence_length.
+        Returns: True if buffer has at least one frame (we pad to sequence_length if needed).
         """
         self.sequence_data.append(features)
         if len(self.sequence_data) > self.sequence_length:
             self.sequence_data.pop(0)
-        return len(self.sequence_data) == self.sequence_length
+        return len(self.sequence_data) >= 1
 
     def get_sequence(self):
         """
-        Returns the current sequence as a NumPy array if it's full.
+        Returns the current sequence as a NumPy array. If it's not full, pads it.
         """
-        if len(self.sequence_data) == self.sequence_length:
-            return np.array(self.sequence_data)
-        return None
+        if not self.sequence_data:
+            return None
+            
+        if len(self.sequence_data) < self.sequence_length:
+            # Pad by repeating the first frame's landmarks to fill up the sequence
+            shortage = self.sequence_length - len(self.sequence_data)
+            padded = [self.sequence_data[0]] * shortage + self.sequence_data
+            return np.array(padded)
+            
+        return np.array(self.sequence_data)
 
     def clear(self):
         """Clears the buffer."""

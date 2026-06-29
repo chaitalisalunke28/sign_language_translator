@@ -74,6 +74,9 @@ def simple_heuristic_emotion(face_features: np.ndarray) -> str:
     return "neutral"
 
 
+import os
+import joblib
+
 class EmotionDetector:
     """
     Runtime wrapper used by the realtime pipeline.
@@ -84,19 +87,49 @@ class EmotionDetector:
     """
 
     def __init__(self) -> None:
-        # Placeholder for future use (e.g. loading a trained EmotionModel).
-        self._model: Optional[EmotionModel] = None
+        self.pipeline = None
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        model_path = os.path.join(base_dir, "models", "emotion_classifier.joblib")
+        if os.path.exists(model_path):
+            try:
+                self.pipeline = joblib.load(model_path)
+                print("[EmotionDetector] Loaded trained ML emotion classifier.")
+            except Exception as e:
+                print(f"[EmotionDetector] Failed to load ML model, falling back to heuristics: {e}")
 
     def detect_emotion(self, face_features: np.ndarray) -> str:
         """
         Detect emotion from flattened face landmark coordinates.
         """
-        if self._model is not None:
-            label = self._model.predict(face_features)
-        else:
-            label = simple_heuristic_emotion(face_features)
-
-        # Map lowercase labels to the capitalized ones used elsewhere.
+        if self.pipeline is not None and face_features is not None and face_features.size == 468 * 3:
+            try:
+                # 1. Coordinate spatial normalization
+                face_points = face_features.reshape(468, 3)
+                
+                # Center around nose (index 0)
+                nose = face_points[0]
+                face_points = face_points - nose
+                
+                # Scale by face bounding box vertical height (index 10 to 152)
+                top_head = face_points[10]
+                chin = face_points[152]
+                face_height = np.linalg.norm(top_head - chin)
+                
+                if face_height > 0.001:
+                    face_points = face_points / face_height
+                    
+                flat_features = face_points.flatten().reshape(1, -1)
+                
+                # 2. Predict using trained ML model
+                pred_idx = int(self.pipeline.predict(flat_features)[0])
+                emotions_list = ["Neutral", "Happy", "Serious", "Question"]
+                return emotions_list[pred_idx]
+            except Exception as e:
+                # Silently fail and fall back to heuristics
+                pass
+                
+        # Heuristic fallback
+        label = simple_heuristic_emotion(face_features)
         mapping = {
             "neutral": "Neutral",
             "happy": "Happy",

@@ -46,17 +46,4 @@ def create_dataset():
     print("Saved X.npy and y.npy.")
 
 if __name__ == "__main__":
-    # Create configuration file if doesn't exist
-    config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config.py')
-    if not os.path.exists(config_path):
-        with open(config_path, 'w') as f:
-            f.write("import os\n")
-            f.write("DATASET_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dataset')\n")
-            f.write("SIGNS = ['HELLO', 'THANKYOU', 'YES', 'NO', 'HELP', 'STOP', 'GO', 'EAT', 'DRINK', 'STORE']\n")
-            f.write("SEQUENCE_LENGTH = 30\n")
-        print("Created config.py file.")
-        
-    # Re-import after creation just in case
-    import sys
-    sys.path.append(os.path.dirname(os.path.abspath(__file__)))
     create_dataset()
